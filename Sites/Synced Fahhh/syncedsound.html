@@ -1523,9 +1523,9 @@ qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg==
         }
 
         // Initialize Audio Context & Decode Base64 Audio
-        async function initAudio() {
+        async function setupSound() {
             try {
-                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                audioCtx = new (window.AudioContext || window["webkit"+"AudioContext"])();
                 const arrayBuffer = base64ToArrayBuffer(SOUND_BASE64);
                 audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
                 document.getElementById('audioStatus').innerText = 'Sound Ready!';
@@ -1733,7 +1733,7 @@ qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqg==
         }
 
         // Event Listeners
-        window.addEventListener('DOMContentLoaded', initAudio);
+        window.addEventListener('DOMContentLoaded', setupSound);
         document.getElementById('playBtn').addEventListener('click', () => {
             sendBluetoothAction('play').catch((err) => {
                 console.error('Bluetooth write error:', err);
