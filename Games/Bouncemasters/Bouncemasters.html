@@ -206,6 +206,14 @@
       var STORAGE_PATCH_BLOCK = "e = t.sent,\n                                    this.data = e ? JSON.parse(e) : {},";
       var STORAGE_PATCH_REPLACEMENT = "e = void 0,\n                                    this.data = {},";
 
+      /* The web platform stub resolves getLanguage() to undefined. The
+         locale bootstrap immediately calls split() on that result, so fall
+         back to the browser language before the bundle runs. */
+      var LANGUAGE_PATCH_BLOCK = "r = t.sent;";
+      var LANGUAGE_PATCH_REPLACEMENT = "r = t.sent || navigator.language || 'en';";
+      var LOCALE_SPLIT_PATCH_BLOCK = 'r = r.split("-")[0]';
+      var LOCALE_SPLIT_PATCH_REPLACEMENT = '(r = (typeof r === "string" ? r : "en")).split("-")[0]';
+
       var FONT_PATCH_BLOCK = "document.createTextNode(\"@font-face {font-family: \" + o.name + \"; src: url(\" + o.url + \");}\")";
       var FONT_PATCH_REPLACEMENT = "document.createTextNode(globalThis.__kwFontCSS(o.name, o.url))";
 
@@ -273,6 +281,14 @@
             } else {
               console.warn('[Bouncemasters] storage patch block not found');
             }
+            if (text.indexOf(LANGUAGE_PATCH_BLOCK) !== -1) {
+              code = code.replace(LANGUAGE_PATCH_BLOCK, LANGUAGE_PATCH_REPLACEMENT);
+            } else {
+              console.warn('[Bouncemasters] language patch block not found');
+            }
+            /* Keep this defensive replacement after all bundle rewrites. */
+            code = code.replace(/r = t\.sent;/g, LANGUAGE_PATCH_REPLACEMENT);
+            code = code.replace(LOCALE_SPLIT_PATCH_BLOCK, LOCALE_SPLIT_PATCH_REPLACEMENT);
             if (text.indexOf(FONT_PATCH_BLOCK) !== -1) {
               code = code.replace(FONT_PATCH_BLOCK, FONT_PATCH_REPLACEMENT);
             } else {

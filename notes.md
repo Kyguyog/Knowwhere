@@ -70,3 +70,11 @@ tested from their live HTTP URLs in Chromium after this change.
 This workaround is only appropriate for non-threaded exports. A threaded Godot
 export still needs HTTPS, cross-origin isolation headers, and
 `SharedArrayBuffer` support.
+
+## Bouncemasters locale startup
+
+Bouncemasters' web platform stub returns no language value, while its locale
+initializer assumes the result is a string and calls `split("-")`. The loader
+now falls back to `navigator.language` (or `en`) and type-checks the locale
+before splitting it. The live page was retested in Chromium with no uncaught
+exception and all 291 ZIP-backed asset requests served.
