@@ -35,6 +35,8 @@
     '.kw-cloak-count{font-family:var(--font-display,inherit);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--secondary,#5b5b6b);}',
     '.kw-cloak-btn{width:100%;padding:.85rem;background:var(--primary,#a855f7);color:#fff;border:none;border-radius:6px;font-family:var(--font-display,inherit);font-size:.7rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;box-shadow:0 0 20px rgba(168,85,247,.35);transition:transform .15s,box-shadow .15s;}',
     '.kw-cloak-btn:hover{transform:scale(1.02);box-shadow:0 0 32px rgba(168,85,247,.6);}',
+    '.kw-cloak-disable{display:none;width:100%;padding:.75rem;background:transparent;color:var(--muted,#8b8b9e);border:1px solid var(--border,#2a2a35);border-radius:6px;font-family:var(--font-display,inherit);font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;}',
+    '.kw-cloak-disable:hover{color:var(--text,#fff);border-color:var(--muted,#8b8b9e);}',
     '.kw-cloak-status{color:var(--danger,#ef4444);font-size:.8rem;min-height:1.2em;}'
   ].join('\n');
 
@@ -54,6 +56,7 @@
       '<p class="kw-cloak-sub">Open the site in a <strong>new tab</strong> for the best experience.</p>' +
       '<div class="kw-cloak-count" id="kw-cloak-count">Opening automatically in 10s…</div>' +
       '<button class="kw-cloak-btn" id="kw-cloak-btn">Open in New Tab</button>' +
+      '<button class="kw-cloak-disable" id="kw-cloak-disable" type="button">Disable Forced Cloaking</button>' +
       '<div class="kw-cloak-status" id="kw-cloak-status"></div>' +
       '</div>';
     document.body.appendChild(overlay);
@@ -86,12 +89,31 @@
     if (el) el.textContent = msg || '';
   }
 
+  function __kwIsChromebook() {
+    try {
+      if (navigator.userAgentData && navigator.userAgentData.platform === 'ChromeOS') return true;
+    } catch (e) {}
+    return /CrOS/.test(navigator.userAgent || '');
+  }
+
+  function __kwForcedCloakEnabled() {
+    try { return localStorage.getItem('kw_cloak_force') === '1'; } catch (e) { return false; }
+  }
+
+  function __kwDisableForcedCloak() {
+    try { localStorage.removeItem('kw_cloak_force'); } catch (e) {}
+    var overlay = document.getElementById(OVERLAY_ID);
+    if (overlay) overlay.classList.add('hidden');
+    if (window._kwCloakTimer) { clearInterval(window._kwCloakTimer); window._kwCloakTimer = null; }
+  }
+
   function __kwCloakNow() {
     cloakStatus('');
     var w = null;
     var kwIf = null;
     try {
-      w = window.open('about:blank', '_blank');
+      var blankUrl = __kwIsChromebook() ? 'about:blank#knowwhere' : 'about:blank';
+      w = window.open(blankUrl, '_blank');
     } catch (e) { w = null; }
     if (!w) {
       cloakStatus('Popup blocked — click the button again to continue.');
@@ -138,6 +160,9 @@
   window.__kwApplySkippedTab = __kwApplySkippedTab;
   window.__kwCloakNow = __kwCloakNow;
   window.__kwCloakSkip = __kwCloakSkip;
+  window.__kwIsChromebook = __kwIsChromebook;
+  window.__kwForcedCloakEnabled = __kwForcedCloakEnabled;
+  window.__kwDisableForcedCloak = __kwDisableForcedCloak;
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () { if (window.__kwCloakInit) window.__kwCloakInit(); });
@@ -148,29 +173,35 @@
   window.__kwCloakInit = function () {
     inject();
     var overlayEl = document.getElementById(OVERLAY_ID);
+    var isChromebook = __kwIsChromebook();
+    var forceEnabled = __kwForcedCloakEnabled();
     var skipTs = 0;
     try { skipTs = parseInt(localStorage.getItem('kw_cloak_skip'), 10) || 0; } catch (e) {}
-    if (skipTs && Date.now() - skipTs < 3600000) {
+    if (forceEnabled && skipTs) {
+      try { localStorage.removeItem('kw_cloak_skip'); } catch (e) {}
+      skipTs = 0;
+    }
+    if (!forceEnabled && skipTs && Date.now() - skipTs < 3600000) {
       if (overlayEl) overlayEl.classList.add('hidden');
       __kwApplySkippedTab();
       return;
     }
     if (skipTs) { try { localStorage.removeItem('kw_cloak_skip'); } catch (e) {} }
     __kwApplySkippedTab();
-    var isChromebook = false;
-    try {
-      if (navigator.userAgentData && navigator.userAgentData.platform) isChromebook = navigator.userAgentData.platform === 'ChromeOS';
-    } catch (e) {}
-    if (!isChromebook && /CrOS/.test(navigator.userAgent)) isChromebook = true;
     var isMobile = false;
     try {
       if (navigator.userAgentData && navigator.userAgentData.mobile === true) isMobile = true;
     } catch (e) {}
     if (!isMobile && /Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent)) isMobile = true;
     if (!isMobile && navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent)) isMobile = true;
-    if (isChromebook || isMobile) {
+    if ((isChromebook && !forceEnabled) || isMobile) {
       if (overlayEl) overlayEl.classList.add('hidden');
       return;
+    }
+    var disableBtn = document.getElementById('kw-cloak-disable');
+    if (disableBtn && isChromebook && forceEnabled) {
+      disableBtn.style.display = 'block';
+      disableBtn.addEventListener('click', __kwDisableForcedCloak);
     }
     var btn = document.getElementById('kw-cloak-btn');
     if (btn) {
